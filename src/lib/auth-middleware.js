@@ -2,12 +2,12 @@
 import { createMiddleware } from "@tanstack/react-start";
 import { getRequest, setResponseStatus } from "@tanstack/react-start/server";
 import { createClient, createClientFromRequest, getAccessToken } from "@base44/sdk";
+import { DEFAULT_BASE44_APP_ID } from "@/lib/base44-app-id";
 
 const createRequestClient = (request) => {
   if (request.headers.has("Base44-App-Id")) return createClientFromRequest(request);
 
-  const appId = import.meta.env.VITE_BASE44_APP_ID;
-  if (!appId) throw new Error("VITE_BASE44_APP_ID is required when running outside Base44.");
+  const appId = import.meta.env.VITE_BASE44_APP_ID || DEFAULT_BASE44_APP_ID;
 
   const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   return createClient({

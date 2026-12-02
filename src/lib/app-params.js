@@ -1,5 +1,6 @@
 
 import { getAccessToken } from "@base44/sdk";
+import { DEFAULT_BASE44_APP_ID } from "@/lib/base44-app-id";
 
 const isBrowser = typeof window !== "undefined";
 
@@ -14,7 +15,7 @@ const clearStoredAccessToken = () => {
 export function getAppParams() {
   if (isClearAccessTokenRequested()) clearStoredAccessToken();
   return {
-    appId: import.meta.env.VITE_BASE44_APP_ID,
+    appId: import.meta.env.VITE_BASE44_APP_ID || DEFAULT_BASE44_APP_ID,
     token: isBrowser ? getAccessToken() : null,
     functionsVersion: (isBrowser && new URLSearchParams(window.location.search).get("functions_version")?.trim()) || import.meta.env.VITE_BASE44_FUNCTIONS_VERSION,
     appBaseUrl: import.meta.env.VITE_BASE44_APP_BASE_URL,

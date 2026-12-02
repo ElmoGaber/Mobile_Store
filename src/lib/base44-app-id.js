@@ -1,0 +1,1 @@
+export const DEFAULT_BASE44_APP_ID = "6b09a58af155c0a381942601";
