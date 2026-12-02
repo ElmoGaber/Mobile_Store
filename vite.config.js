@@ -6,7 +6,8 @@ import base44 from "@base44/vite-plugin";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
-import { defineConfig } from "vite";
+import { DEFAULT_BASE44_APP_ID } from "./src/lib/base44-app-id.js";
+import { defineConfig, loadEnv } from "vite";
 
 const isVercel = Boolean(process.env.VERCEL);
 
@@ -28,36 +29,41 @@ const BROWSER_PREBUNDLE = [
   "seroval", "seroval-plugins/web", "cookie-es",
 ];
 
-export default defineConfig({
-  resolve: {
-    alias: {
-      ...(isVercel
-        ? {
-            "cloudflare:workers": fileURLToPath(new URL("./src/lib/vercel-workers-compat.js", import.meta.url)),
-          }
-        : {}),
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+  process.env.VITE_BASE44_APP_ID = env.VITE_BASE44_APP_ID || DEFAULT_BASE44_APP_ID;
+
+  return {
+    resolve: {
+      alias: {
+        ...(isVercel
+          ? {
+              "cloudflare:workers": fileURLToPath(new URL("./src/lib/vercel-workers-compat.js", import.meta.url)),
+            }
+          : {}),
+      },
     },
-  },
-  optimizeDeps: { include: [...PREBUNDLE, ...BROWSER_PREBUNDLE] },
-  environments: {
-    ssr: {
-      optimizeDeps: { include: PREBUNDLE },
-      // Source maps for the Worker only, never served: they let Base44 point an error's stack at the app's own
-      // files. Without the sources, so the app's code isn't copied into them. The browser build gets none.
-      build: { sourcemap: true, rolldownOptions: { output: { sourcemapExcludeSources: true } } },
+    optimizeDeps: { include: [...PREBUNDLE, ...BROWSER_PREBUNDLE] },
+    environments: {
+      ssr: {
+        optimizeDeps: { include: PREBUNDLE },
+        // Source maps for the Worker only, never served: they let Base44 point an error's stack at the app's own
+        // files. Without the sources, so the app's code isn't copied into them. The browser build gets none.
+        build: { sourcemap: true, rolldownOptions: { output: { sourcemapExcludeSources: true } } },
+      },
     },
-  },
-  plugins: [
-    base44({
-      hmrNotifier: true,
-      navigationNotifier: true,
-      analyticsTracker: true,
-      visualEditAgent: true,
-    }),
-    // No inspector: a restarted dev server would race the old one for port 9229 and crash.
-    ...(isVercel ? [] : [cloudflare({ viteEnvironment: { name: "ssr" }, inspectorPort: false })]),
-    tanstackStart({ srcDirectory: "src" }),
-    ...(isVercel ? [nitro()] : []),
-    react(),
-  ],
+    plugins: [
+      base44({
+        hmrNotifier: true,
+        navigationNotifier: true,
+        analyticsTracker: true,
+        visualEditAgent: true,
+      }),
+      // No inspector: a restarted dev server would race the old one for port 9229 and crash.
+      ...(isVercel ? [] : [cloudflare({ viteEnvironment: { name: "ssr" }, inspectorPort: false })]),
+      tanstackStart({ srcDirectory: "src" }),
+      ...(isVercel ? [nitro()] : []),
+      react(),
+    ],
+  };
 });

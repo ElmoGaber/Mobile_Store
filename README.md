@@ -28,6 +28,10 @@ base44 deploy         # or publish from the Base44 builder
 
 There is no `index.html`: the HTML document is rendered on the server from `src/routes/__root.jsx`. The build runs through the [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/), so dev and build both execute server code in `workerd`.
 
+## Deploy to Vercel
+
+Vercel uses the Nitro adapter to serve the app with SSR. The public Base44 app ID is provided by the app configuration; set `VITE_BASE44_APP_ID` only if you need to override it. The server uses this ID to create an SDK client because Vercel requests do not include Base44's platform headers.
+
 ## How the pieces fit
 
 - **Pages** are files in `src/routes/`. A route's `loader` runs on the server for a document request and in the browser for a client navigation; `Route.useLoaderData()` gives the component the resolved data.
