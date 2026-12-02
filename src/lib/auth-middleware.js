@@ -1,16 +1,28 @@
 
 import { createMiddleware } from "@tanstack/react-start";
 import { getRequest, setResponseStatus } from "@tanstack/react-start/server";
-import { createClientFromRequest, getAccessToken } from "@base44/sdk";
+import { createClient, createClientFromRequest, getAccessToken } from "@base44/sdk";
 
-// Both middlewares hand handlers the same lazy `context.getBase44()`: a
-// function, not the client, because the client needs the platform headers and
-// a handler that never touches Base44 must still answer without them. The
-// platform sets those headers on every request that reaches the server; a
-// visitor's Authorization header makes the client act as that visitor.
+const createRequestClient = (request) => {
+  if (request.headers.has("Base44-App-Id")) return createClientFromRequest(request);
+
+  const appId = import.meta.env.VITE_BASE44_APP_ID;
+  if (!appId) throw new Error("VITE_BASE44_APP_ID is required when running outside Base44.");
+
+  const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+  return createClient({
+    appId,
+    token,
+    appBaseUrl: import.meta.env.VITE_BASE44_APP_BASE_URL,
+    functionsVersion: import.meta.env.VITE_BASE44_FUNCTIONS_VERSION,
+  });
+};
+
+// Keep client creation lazy so handlers that don't use Base44 don't need app
+// configuration or platform headers.
 const withGetBase44 = (next, request = getRequest()) => {
   let client;
-  return next({ context: { getBase44: () => (client ??= createClientFromRequest(request)) } });
+  return next({ context: { getBase44: () => (client ??= createRequestClient(request)) } });
 };
 
 // Applied to every server function by src/start.js: sends the visitor's Base44
