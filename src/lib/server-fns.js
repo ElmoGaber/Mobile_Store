@@ -9,12 +9,12 @@ const ACCESSORY_CATEGORIES = ["chargers", "headphones", "cases", "screen-protect
 const asList = (page) => (Array.isArray(page) ? page : page?.items || []);
 
 async function offersWithProducts(base44, limit = 12) {
-  const offers = asList(await db.entities.Offer.filter({ is_active: true }, { sort: "-created_date", limit }));
+  const offers = asList(await base44.entities.Offer.filter({ is_active: true }, { sort: "-created_date", limit }));
   const ids = [...new Set(offers.flatMap((offer) => offer.product_ids || []))];
   if (!ids.length) return offers.map((offer) => ({ ...offer, products: [] }));
 
   const products = asList(
-    await db.entities.Product.filter({ id: { $in: ids } }, { limit: 100 }),
+    await base44.entities.Product.filter({ id: { $in: ids } }, { limit: 100 }),
   );
   const byId = new Map(products.map((product) => [product.id, product]));
 
@@ -28,17 +28,17 @@ export const getHomeData = createServerFn({ method: "GET" }).handler(async ({ co
   const base44 = context.getBase44();
 
   const [featured, latest, accessories, offers, branches, brands, productCount, branchCount] = await Promise.all([
-    db.entities.Product.filter({ status: "active", is_featured: true }, { sort: "-created_date", limit: 8 }),
-    db.entities.Product.filter({ status: "active" }, { sort: "-created_date", limit: 4 }),
-    db.entities.Product.filter(
+    base44.entities.Product.filter({ status: "active", is_featured: true }, { sort: "-created_date", limit: 8 }),
+    base44.entities.Product.filter({ status: "active" }, { sort: "-created_date", limit: 4 }),
+    base44.entities.Product.filter(
       { status: "active", category: { $in: ACCESSORY_CATEGORIES } },
       { sort: "-created_date", limit: 6 },
     ),
     offersWithProducts(base44, 3),
-    db.entities.Branch.filter({ is_active: true }, { limit: 12 }),
-    db.entities.Brand.filter({ is_active: true }, { sort: "sort_order", limit: 20 }),
-    db.entities.Product.count({ status: "active" }),
-    db.entities.Branch.count({ is_active: true }),
+    base44.entities.Branch.filter({ is_active: true }, { limit: 12 }),
+    base44.entities.Brand.filter({ is_active: true }, { sort: "sort_order", limit: 20 }),
+    base44.entities.Product.count({ status: "active" }),
+    base44.entities.Branch.count({ is_active: true }),
   ]);
 
   return {
@@ -84,14 +84,14 @@ export const listProducts = createServerFn({ method: "GET" })
     const sort = data.sort === "price_asc" ? "price" : data.sort === "price_desc" ? "-price" : "-created_date";
 
     const [page, total, categories, brands] = await Promise.all([
-      db.entities.Product.filter(query, {
+      base44.entities.Product.filter(query, {
         sort,
         limit: PAGE_SIZE,
         ...(data.cursor ? { cursor: data.cursor } : {}),
       }),
-      db.entities.Product.count(query),
-      db.entities.Category.filter({ is_active: true }, { sort: "sort_order", limit: 30 }),
-      db.entities.Brand.filter({ is_active: true }, { sort: "sort_order", limit: 30 }),
+      base44.entities.Product.count(query),
+      base44.entities.Category.filter({ is_active: true }, { sort: "sort_order", limit: 30 }),
+      base44.entities.Brand.filter({ is_active: true }, { sort: "sort_order", limit: 30 }),
     ]);
 
     return {
@@ -109,15 +109,15 @@ export const getProductDetail = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
 
-    const found = asList(await db.entities.Product.filter({ slug: data.slug }, { limit: 1 }));
+    const found = asList(await base44.entities.Product.filter({ slug: data.slug }, { limit: 1 }));
     const product = found[0];
     if (!product) return null;
 
     const [specs, branchLinks, branches, related] = await Promise.all([
-      db.entities.ProductSpec.filter({ product_id: product.id }, { sort: "sort_order", limit: 40 }),
-      db.entities.BranchProduct.filter({ product_id: product.id }, { limit: 40 }),
-      db.entities.Branch.filter({ is_active: true }, { limit: 20 }),
-      db.entities.Product.filter(
+      base44.entities.ProductSpec.filter({ product_id: product.id }, { sort: "sort_order", limit: 40 }),
+      base44.entities.BranchProduct.filter({ product_id: product.id }, { limit: 40 }),
+      base44.entities.Branch.filter({ is_active: true }, { limit: 20 }),
+      base44.entities.Product.filter(
         { status: "active", category: product.category, id: { $ne: product.id } },
         { sort: "-created_date", limit: 4 },
       ),
@@ -151,7 +151,7 @@ export const getProductDetail = createServerFn({ method: "GET" })
 
 export const listBranches = createServerFn({ method: "GET" }).handler(async ({ context }) => {
   const base44 = context.getBase44();
-  const branches = await db.entities.Branch.filter({ is_active: true }, { sort: "city", limit: 30 });
+  const branches = await base44.entities.Branch.filter({ is_active: true }, { sort: "city", limit: 30 });
   return asList(branches);
 });
 
@@ -181,8 +181,8 @@ export const askAssistant = createServerFn({ method: "POST" })
 
     try {
       const [productsPage, branchesPage] = await Promise.all([
-        db.entities.Product.filter({ status: "active" }, { sort: "-is_featured", limit: CATALOG_LIMIT }),
-        db.entities.Branch.filter({ is_active: true }, { limit: 20 }),
+        base44.entities.Product.filter({ status: "active" }, { sort: "-is_featured", limit: CATALOG_LIMIT }),
+        base44.entities.Branch.filter({ is_active: true }, { limit: 20 }),
       ]);
 
       const products = asList(productsPage);
