@@ -1,6 +1,7 @@
 
 import { createMiddleware } from "@tanstack/react-start";
 import { getRequest, setResponseStatus } from "@tanstack/react-start/server";
+import { createClientFromRequest, getAccessToken } from "@base44/sdk";
 
 // Both middlewares hand handlers the same lazy `context.getBase44()`: a
 // function, not the client, because the client needs the platform headers and
