@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { cloudflare } from "@cloudflare/vite-plugin";
+import base44 from "@base44/vite-plugin";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
